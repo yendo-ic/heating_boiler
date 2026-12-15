@@ -1,0 +1,31 @@
+# 外気温補正の推移カード
+type: vertical-stack
+cards:
+  - type: statistics-graph
+    title: 実効熱損失係数（日別）
+    entities:
+      - sensor.heating_effective_heat_loss_coefficient
+    stat_types:
+      - mean
+    period: day
+    chart_type: line
+    days_to_show: 60
+  - type: statistics-graph
+    title: 外気温補正後の灯油量（日別）
+    entities:
+      - sensor.heating_boiler_kerosene_per_degree_hours
+    stat_types:
+      - mean
+    period: day
+    chart_type: bar
+    days_to_show: 60
+  - type: entities
+    entities:
+      - entity: sensor.outdoor_temperature
+        name: 外気温
+      - entity: sensor.heating_degree_hours_daily
+        name: 今日のデグリーアワー
+      - entity: input_number.heating_degree_base_temp
+        name: 基準温度
+      - entity: input_number.boiler_efficiency
+        name: ボイラー効率

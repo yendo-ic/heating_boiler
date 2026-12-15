@@ -28,7 +28,7 @@ template:
   - binary_sensor:
       # 消費電力 115W 以上を「燃焼中」とみなす
       # （待機 約90W / 燃焼 約120〜130W / 点火 130〜180W / ポストパージ 約110W）
-      - name: Heating boiler burning
+      - name: 暖房ボイラー燃焼状態
         unique_id: heating_boiler_burning
         icon: mdi:fire
         state: >
@@ -53,7 +53,7 @@ template:
           {{ has_value('binary_sensor.heating_boiler_burning') }}
 
       # 本日の平均燃焼時間（秒）: ショートサイクルの指標
-      - name: Heating boiler average burn seconds today
+      - name: 本日の平均燃焼時間（秒）
         unique_id: heating_boiler_avg_burn_seconds_today
         unit_of_measurement: "s"
         icon: mdi:timer-outline
@@ -65,7 +65,7 @@ template:
 sensor:
   # 灯油の累計推定量（L）: グラフはこれの日別増加量で描く
   - platform: integration
-    name: Heating boiler kerosene total
+    name: 灯油の累計推定量（L）
     unique_id: heating_boiler_kerosene_total
     source: sensor.heating_boiler_kerosene_rate
     unit_time: h
@@ -76,7 +76,7 @@ sensor:
 
   # 本日の燃焼時間（時間）
   - platform: history_stats
-    name: Heating boiler burn time today
+    name: 本日の燃焼時間（時間）
     unique_id: heating_boiler_burn_time_today
     entity_id: binary_sensor.heating_boiler_burning
     state: "on"
@@ -86,7 +86,7 @@ sensor:
 
   # 本日の点火回数
   - platform: history_stats
-    name: Heating boiler ignitions today
+    name: 本日の点火回数
     unique_id: heating_boiler_ignitions_today
     entity_id: binary_sensor.heating_boiler_burning
     state: "on"
@@ -97,12 +97,12 @@ sensor:
 # 日・月ごとの灯油量（カード表示用）
 utility_meter:
   heating_boiler_kerosene_daily:
-    name: Heating boiler kerosene daily
+    name: 日次灯油使用量(推定)
     unique_id: heating_boiler_kerosene_daily
     source: sensor.heating_boiler_kerosene_total
     cycle: daily
   heating_boiler_kerosene_monthly:
-    name: Heating boiler kerosene monthly
+    name: 月次灯油使用量(推定)
     unique_id: heating_boiler_kerosene_monthly
     source: sensor.heating_boiler_kerosene_total
     cycle: monthly
