@@ -1,0 +1,25 @@
+# 暖房ボイラー 灯油推定カード
+# ダッシュボードの「カードを追加」→「手動」に貼り付けて使用
+type: vertical-stack
+cards:
+  - type: statistics-graph
+    title: 灯油 推定使用量（日別）
+    entities:
+      - sensor.heating_boiler_kerosene_total
+    stat_types:
+      - change
+    period: day
+    chart_type: bar
+    days_to_show: 30
+  - type: entities
+    entities:
+      - entity: sensor.heating_boiler_kerosene_daily
+        name: 今日の灯油
+      - entity: sensor.heating_boiler_kerosene_monthly
+        name: 今月の灯油
+      - entity: sensor.heating_boiler_ignitions_today
+        name: 今日の点火回数
+      - entity: sensor.heating_boiler_average_burn_seconds_today
+        name: 平均燃焼時間
+      - entity: input_number.boiler_kerosene_rate
+        name: 校正値

@@ -1,0 +1,3 @@
+# configuration.yaml に追記する内容（packages 未設定の場合のみ）
+homeassistant:
+  packages: !include_dir_named packages
