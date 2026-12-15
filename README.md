@@ -9,9 +9,11 @@
 ```
 .
 ├── packages/
-│   └── heating_boiler.yaml        # センサー・ヘルパー一式
+│   ├── heating_boiler.yaml          # 灯油推定のセンサー・ヘルパー一式
+│   └── heating_boiler_weather.yaml  # 外気温補正（デグリーアワー・熱損失係数）
 ├── dashboards/
-│   └── heating_boiler_card.yaml   # ダッシュボード用カード
+│   ├── heating_boiler_card.yaml          # 灯油推定カード
+│   └── heating_boiler_weather_card.yaml  # 外気温補正カード
 ├── configuration.example.yaml     # configuration.yaml への追記例
 └── README.md
 ```
@@ -19,7 +21,7 @@
 ## 前提
 
 - ボイラーの消費電力を測るセンサー（W単位）があること
-  - このリポジトリでは `sensor.hoirashi_hoirashi_deng_you_hoira_dian_li` を使っています
+  - このリポジトリでは `sensor.heating_boiler_power` を使っています
   - 別のセンサーを使う場合は、`packages/heating_boiler.yaml` 内のエンティティIDをすべて置き換えてください
 
 ## 導入手順
@@ -73,6 +75,40 @@
 
 燃焼時間は、`sensor.heating_boiler_kerosene_total` の増加量を今の校正値で割れば求められます。
 
-## 今後の拡張案
+## 外気温補正（heating_boiler_weather.yaml）
 
-- 外気温センサーを追加し、暖房デグリーアワーで割って補正した燃焼率を出す（外気温の違いを除いて、設定変更や対策の効果を比べるため）
+同じ設定でも、寒い日ほど灯油の使用量は増えます。外気温の影響を除いて、設定変更や対策の効果を比べるためのセンサーです。
+
+### 前提
+
+- 外気温センサーのエンティティIDを `sensor.outdoor_temperature` にしてください（気象庁の観測値などを使えます）。
+- 導入後、次の2つを入力します。
+  - `input_number.heating_degree_base_temp`（基準温度）: **18**
+  - `input_number.boiler_efficiency`（ボイラー効率）: **0.86**
+
+### 作成されるエンティティ
+
+| エンティティ | 内容 |
+|---|---|
+| `sensor.heating_degree_rate` | 基準温度と外気温の差（外気温が基準温度以上なら0）K |
+| `sensor.heating_degree_hours_total` / `_daily` | 暖房デグリーアワーの累計・日別 K·h |
+| `sensor.heating_boiler_kerosene_per_degree_hours` | デグリーアワー100あたりの灯油量（毎日23:59:30に確定） |
+| `sensor.heating_effective_heat_loss_coefficient` | 実効熱損失係数 W/K（毎日23:59:30に確定） |
+| `sensor.outdoor_temperature_daily_mean` | その日の平均外気温（基準温度以下の時間で計算、23:59:30に確定） |
+
+### 実効熱損失係数の意味
+
+外気温が1℃下がるごとに、家が必要とする暖房の熱量（W）です。次の式で計算します。
+
+```
+灯油量(L) × 10.2kWh/L × ボイラー効率 × 1000 ÷ デグリーアワー(K·h)
+```
+
+室内で発生する熱（人・家電・日射）の影響は基準温度に含めて考えているので、建物だけの熱損失係数とは一致しません。日ごとの値を並べて、対策の前後で下がったかどうかを見る使い方をします。
+
+この値に「基準温度 − 設計外気温」を掛けると、その外気温で必要な暖房能力の目安が計算できます。
+
+### 注意点
+
+- 気象庁の観測点と自宅では、気温が数℃違うことがあります（特に晴れた冬の夜）。日ごとの比較には問題ありませんが、必要な暖房能力を求めるときは、この差を考慮してください。
+- 日別の値は、23:59:30に確定する前に再起動すると、その日の分が記録されないことがあります。
