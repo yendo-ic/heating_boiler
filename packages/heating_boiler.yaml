@@ -32,9 +32,9 @@ template:
         unique_id: heating_boiler_burning
         icon: mdi:fire
         state: >
-          {{ states('sensor.hoirashi_hoirashi_deng_you_hoira_dian_li') | float(0) >= 115 }}
+          {{ states('sensor.heating_boiler_power') | float(0) >= 115 }}
         availability: >
-          {{ has_value('sensor.hoirashi_hoirashi_deng_you_hoira_dian_li') }}
+          {{ has_value('sensor.heating_boiler_power') }}
 
   - sensor:
       # 燃焼中は校正値、停止中は 0 L/h
