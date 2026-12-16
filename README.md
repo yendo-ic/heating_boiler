@@ -13,6 +13,7 @@
 │   └── heating_boiler_weather.yaml  # 外気温補正（デグリーアワー・熱損失係数）
 ├── dashboards/
 │   ├── heating_boiler_card.yaml          # 灯油推定カード
+│   ├── heating_boiler_ignitions_card.yaml # 時間ごとの点火回数カード
 │   └── heating_boiler_weather_card.yaml  # 外気温補正カード
 ├── configuration.example.yaml     # configuration.yaml への追記例
 └── README.md
@@ -43,6 +44,8 @@
 | `sensor.heating_boiler_kerosene_daily` / `_monthly` | 日別・月別の灯油推定量 L |
 | `sensor.heating_boiler_burn_time_today` | 本日の燃焼時間 h |
 | `sensor.heating_boiler_ignitions_today` | 本日の点火回数 |
+| `sensor.heating_boiler_ignitions_total` | 点火回数の累計（時間ごとの統計グラフの元データ） |
+| `sensor.heating_boiler_ignitions_hourly` | 現在の1時間（毎時0分にリセット）の点火回数 |
 | `sensor.heating_boiler_average_burn_seconds_today` | 本日の平均燃焼時間 s（ショートサイクルの指標） |
 | `input_number.boiler_kerosene_rate` | 校正値（1時間燃焼したときの灯油量 L/h） |
 
