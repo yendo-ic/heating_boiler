@@ -94,8 +94,13 @@ sensor:
     start: "{{ today_at() }}"
     end: "{{ now() }}"
 
-# 日・月ごとの灯油量（カード表示用）
+# 日・月ごとの灯油量、時間ごとの点火回数（カード表示用）
 utility_meter:
+  heating_boiler_ignitions_hourly:
+    name: 点火回数(毎時)
+    unique_id: heating_boiler_ignitions_hourly
+    source: sensor.heating_boiler_ignitions_total
+    cycle: hourly
   heating_boiler_kerosene_daily:
     name: 日次灯油使用量(推定)
     unique_id: heating_boiler_kerosene_daily
