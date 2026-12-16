@@ -1,0 +1,18 @@
+# 時間ごとの点火回数カード
+type: vertical-stack
+cards:
+  - type: statistics-graph
+    title: 点火回数（1時間ごと）
+    entities:
+      - sensor.heating_boiler_ignitions_total
+    stat_types:
+      - change
+    period: hour
+    chart_type: bar
+    days_to_show: 2
+  - type: entities
+    entities:
+      - entity: sensor.heating_boiler_ignitions_hourly
+        name: この1時間の点火回数
+      - entity: sensor.heating_boiler_ignitions_today
+        name: 今日の点火回数
