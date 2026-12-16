@@ -25,6 +25,22 @@ input_number:
     icon: mdi:oil
 
 template:
+  # 点火回数の累計: 燃焼判定が off → on になるたびに 1 増やす
+  # （再起動などで unavailable → on になった場合は数えない）
+  # state_class: total_increasing なので、統計グラフで時間ごとの回数を表示できる
+  - trigger:
+      - trigger: state
+        entity_id: binary_sensor.heating_boiler_burning
+        from: "off"
+        to: "on"
+    sensor:
+      - name: Heating boiler ignitions total
+        unique_id: heating_boiler_ignitions_total
+        unit_of_measurement: "回"
+        state_class: total_increasing
+        icon: mdi:fire-circle
+        state: "{{ (this.state | int(0)) + 1 }}"
+
   - binary_sensor:
       # 消費電力 115W 以上を「燃焼中」とみなす
       # （待機 約90W / 燃焼 約120〜130W / 点火 130〜180W / ポストパージ 約110W）
