@@ -1,0 +1,131 @@
+# =============================================================
+# 室温を使った建物の熱損失係数
+# 配置先: /config/packages/heating_boiler_indoor.yaml
+#
+# 前提（heating_boiler.yaml / heating_boiler_weather.yaml と一緒に使う）:
+#   sensor.switchbot_temperature_dining   … 室温（℃）
+#   sensor.outdoor_temperature_jma_sapporo … 外気温（℃）
+#   sensor.heating_boiler_kerosene_daily   … 1日の灯油推定量（L）
+#   input_number.boiler_efficiency         … ボイラー効率
+#
+# 考え方:
+#   建物の熱損失係数（W/K）
+#     = （ボイラーから届いた熱 + 室内で出る熱）÷（室温 − 外気温 の時間積算）
+#   基準温度を18℃に固定する heating_boiler_weather.yaml の計算と違い、
+#   室温が変わった日でも建物の性能を比べられる。
+# =============================================================
+
+input_number:
+  # 室内で出る熱（人・家電・調理など）の1日平均
+  internal_heat_gain:
+    name: 室内で出る熱（平均）
+    min: 0
+    max: 2000
+    step: 50
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:home-lightning-bolt
+
+  # 暖房している床面積（Q値相当の計算に使う）
+  heated_floor_area:
+    name: 暖房している床面積
+    min: 50
+    max: 400
+    step: 1
+    unit_of_measurement: "m²"
+    mode: box
+    icon: mdi:floor-plan
+
+template:
+  - sensor:
+      # 室温と外気温の差（瞬時値、マイナスは0）
+      - name: Heating indoor outdoor delta
+        unique_id: heating_indoor_outdoor_delta
+        unit_of_measurement: "K"
+        state_class: measurement
+        icon: mdi:thermometer-lines
+        state: >
+          {% set tin = states('sensor.switchbot_temperature_dining') | float %}
+          {% set tout = states('sensor.outdoor_temperature_jma_sapporo') | float %}
+          {{ [tin - tout, 0] | max | round(2) }}
+        availability: >
+          {{ has_value('sensor.switchbot_temperature_dining')
+             and has_value('sensor.outdoor_temperature_jma_sapporo') }}
+
+  # 毎日 23:59:30 に、その日の値を確定して記録する
+  - trigger:
+      - trigger: time
+        at: "23:59:30"
+    sensor:
+      # 建物の熱損失係数（W/K）
+      - name: Building heat loss coefficient
+        unique_id: building_heat_loss_coefficient
+        unit_of_measurement: "W/K"
+        state_class: measurement
+        icon: mdi:home-thermometer-outline
+        state: >
+          {% set l = states('sensor.heating_boiler_kerosene_daily') | float(0) %}
+          {% set eff = states('input_number.boiler_efficiency') | float(0.86) %}
+          {% set gain = states('input_number.internal_heat_gain') | float(500) %}
+          {% set kh = states('sensor.heating_indoor_degree_hours_daily') | float(0) %}
+          {% set h = (now() - today_at()).total_seconds() / 3600 %}
+          {% set heat_wh = l * 10.2 * eff * 1000 + gain * h %}
+          {{ (heat_wh / kh) | round(0) if kh > 0 else none }}
+
+      # Q値相当（W/㎡K）= 熱損失係数 ÷ 暖房している床面積
+      - name: Building q value
+        unique_id: building_q_value
+        unit_of_measurement: "W/m²K"
+        state_class: measurement
+        icon: mdi:home-analytics
+        state: >
+          {% set l = states('sensor.heating_boiler_kerosene_daily') | float(0) %}
+          {% set eff = states('input_number.boiler_efficiency') | float(0.86) %}
+          {% set gain = states('input_number.internal_heat_gain') | float(500) %}
+          {% set kh = states('sensor.heating_indoor_degree_hours_daily') | float(0) %}
+          {% set area = states('input_number.heated_floor_area') | float(150) %}
+          {% set h = (now() - today_at()).total_seconds() / 3600 %}
+          {% set heat_wh = l * 10.2 * eff * 1000 + gain * h %}
+          {{ (heat_wh / kh / area) | round(2) if kh > 0 and area > 0 else none }}
+
+      # その日の平均の内外温度差（K）
+      - name: Indoor outdoor delta daily mean
+        unique_id: indoor_outdoor_delta_daily_mean
+        unit_of_measurement: "K"
+        state_class: measurement
+        icon: mdi:thermometer-lines
+        state: >
+          {% set kh = states('sensor.heating_indoor_degree_hours_daily') | float(0) %}
+          {% set h = (now() - today_at()).total_seconds() / 3600 %}
+          {{ (kh / h) | round(1) if h > 0 else none }}
+
+      # その日にボイラーから家に届いた熱（kWh）
+      - name: Heating delivered heat daily
+        unique_id: heating_delivered_heat_daily
+        unit_of_measurement: "kWh"
+        state_class: measurement
+        icon: mdi:radiator
+        state: >
+          {% set l = states('sensor.heating_boiler_kerosene_daily') | float(0) %}
+          {% set eff = states('input_number.boiler_efficiency') | float(0.86) %}
+          {{ (l * 10.2 * eff) | round(1) }}
+
+sensor:
+  # 内外温度差の時間積算（K·h）
+  # 室温センサーは値が変わったときしか更新されないため、10分ごとにも積算する
+  - platform: integration
+    name: Heating indoor degree hours total
+    unique_id: heating_indoor_degree_hours_total
+    source: sensor.heating_indoor_outdoor_delta
+    unit_time: h
+    method: left
+    round: 2
+    max_sub_interval:
+      minutes: 10
+
+utility_meter:
+  heating_indoor_degree_hours_daily:
+    name: Heating indoor degree hours daily
+    unique_id: heating_indoor_degree_hours_daily
+    source: sensor.heating_indoor_degree_hours_total
+    cycle: daily

@@ -1,0 +1,35 @@
+# 建物の熱損失係数カード
+type: vertical-stack
+cards:
+  - type: statistics-graph
+    title: 建物の熱損失係数（日別）
+    entities:
+      - entity: sensor.building_heat_loss_coefficient
+        name: 熱損失係数
+    stat_types:
+      - mean
+    period: day
+    chart_type: line
+    days_to_show: 60
+  - type: statistics-graph
+    title: Q値相当（日別）
+    entities:
+      - entity: sensor.building_q_value
+        name: Q値相当
+    stat_types:
+      - mean
+    period: day
+    chart_type: line
+    days_to_show: 60
+  - type: entities
+    entities:
+      - entity: sensor.switchbot_temperature_dining
+        name: 室温
+      - entity: sensor.heating_indoor_outdoor_delta
+        name: 内外温度差
+      - entity: sensor.heating_indoor_degree_hours_daily
+        name: 今日の内外温度差の積算
+      - entity: input_number.internal_heat_gain
+        name: 室内で出る熱
+      - entity: input_number.heated_floor_area
+        name: 暖房している床面積

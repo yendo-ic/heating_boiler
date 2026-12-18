@@ -10,11 +10,13 @@
 .
 ├── packages/
 │   ├── heating_boiler.yaml          # 灯油推定のセンサー・ヘルパー一式
-│   └── heating_boiler_weather.yaml  # 外気温補正（デグリーアワー・熱損失係数）
+│   ├── heating_boiler_weather.yaml  # 外気温補正（デグリーアワー・実効熱損失係数）
+│   └── heating_boiler_indoor.yaml   # 室温を使った建物の熱損失係数・Q値相当
 ├── dashboards/
 │   ├── heating_boiler_card.yaml          # 灯油推定カード
 │   ├── heating_boiler_ignitions_card.yaml # 時間ごとの点火回数カード
-│   └── heating_boiler_weather_card.yaml  # 外気温補正カード
+│   ├── heating_boiler_weather_card.yaml  # 外気温補正カード
+│   └── heating_boiler_indoor_card.yaml   # 建物の熱損失係数カード
 ├── configuration.example.yaml     # configuration.yaml への追記例
 └── README.md
 ```
@@ -84,7 +86,7 @@
 
 ### 前提
 
-- 外気温センサーのエンティティIDを `sensor.outdoor_temperature` にしてください（気象庁の観測値などを使えます）。
+- 外気温センサーのエンティティIDを `sensor.outdoor_temperature_jma_sapporo` にしてください（気象庁の観測値などを使えます）。
 - 導入後、次の2つを入力します。
   - `input_number.heating_degree_base_temp`（基準温度）: **18**
   - `input_number.boiler_efficiency`（ボイラー効率）: **0.86**
@@ -115,3 +117,40 @@
 
 - 気象庁の観測点と自宅では、気温が数℃違うことがあります（特に晴れた冬の夜）。日ごとの比較には問題ありませんが、必要な暖房能力を求めるときは、この差を考慮してください。
 - 日別の値は、23:59:30に確定する前に再起動すると、その日の分が記録されないことがあります。
+
+## 室温を使った建物の熱損失係数（heating_boiler_indoor.yaml）
+
+外気温補正（heating_boiler_weather.yaml）は基準温度を18℃に固定して計算します。このパッケージは室温の実測値を使うので、室温を変えた日でも建物の性能を比べられます。
+
+### 前提
+
+- 室温センサー: `sensor.switchbot_temperature_dining`
+- 外気温センサー: `sensor.outdoor_temperature_jma_sapporo`
+- `heating_boiler.yaml` と `heating_boiler_weather.yaml` を導入済みであること（灯油量とボイラー効率を使うため）
+- 導入後、次の2つを入力します。
+  - `input_number.internal_heat_gain`（室内で出る熱）: **500**（W、人・家電・調理などの1日平均の目安）
+  - `input_number.heated_floor_area`（暖房している床面積）: **150**（m²）
+
+### 作成されるエンティティ
+
+| エンティティ | 内容 |
+|---|---|
+| `sensor.heating_indoor_outdoor_delta` | 室温と外気温の差 K |
+| `sensor.heating_indoor_degree_hours_total` / `_daily` | 内外温度差の時間積算 K·h |
+| `sensor.building_heat_loss_coefficient` | 建物の熱損失係数 W/K（毎日23:59:30に確定） |
+| `sensor.building_q_value` | Q値相当 W/m²K（毎日23:59:30に確定） |
+| `sensor.indoor_outdoor_delta_daily_mean` | その日の平均の内外温度差 K（毎日23:59:30に確定） |
+| `sensor.heating_delivered_heat_daily` | その日にボイラーから届いた熱 kWh（毎日23:59:30に確定） |
+
+### 計算式
+
+```
+熱損失係数(W/K) = （灯油量(L) × 10.2kWh/L × ボイラー効率 × 1000 + 室内で出る熱(W) × 時間(h)）÷ 内外温度差の積算(K·h)
+Q値相当(W/m²K) = 熱損失係数 ÷ 暖房している床面積
+```
+
+### 注意点
+
+- 室温センサーが1か所（ダイニング）なので、家全体の平均室温とは少し違います。ほかの部屋の室温が低ければ、熱損失係数は実際より小さめに出ます。
+- 室内で出る熱は目安の値です。この値を変えると熱損失係数も変わるので、日ごとの比較では同じ値のまま使ってください。
+- 室温センサーや外気温が利用不可になった時間は積算されません。その日の値は実際より大きめに出ることがあります。

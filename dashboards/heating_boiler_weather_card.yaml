@@ -21,7 +21,7 @@ cards:
     days_to_show: 60
   - type: entities
     entities:
-      - entity: sensor.outdoor_temperature
+      - entity: sensor.outdoor_temperature_jma_sapporo
         name: 外気温
       - entity: sensor.heating_degree_hours_daily
         name: 今日のデグリーアワー

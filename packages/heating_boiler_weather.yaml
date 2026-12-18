@@ -3,7 +3,7 @@
 # 配置先: /config/packages/heating_boiler_weather.yaml
 #
 # 前提:
-#   sensor.outdoor_temperature … 外気温（℃）
+#   sensor.outdoor_temperature_jma_sapporo … 外気温（℃）
 #   （気象庁の観測値などを取り込んだセンサーのエンティティIDをこの名前に変更する）
 #
 # 考え方:
