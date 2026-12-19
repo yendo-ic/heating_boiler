@@ -7,18 +7,21 @@
 #   sensor.outdoor_temperature_jma_sapporo … 外気温（℃）
 #   sensor.heating_boiler_kerosene_daily   … 1日の灯油推定量（L）
 #   input_number.boiler_efficiency         … ボイラー効率
+#   sensor.ikea_grillplats_living_hotcarpet … ホットカーペットの消費電力（W）
 #
 # 考え方:
 #   建物の熱損失係数（W/K）
-#     = （ボイラーから届いた熱 + 室内で出る熱）÷（室温 − 外気温 の時間積算）
+#     = （ボイラーから届いた熱 + ホットカーペットの電力量 + その他の室内で出る熱）
+#       ÷（室温 − 外気温 の時間積算）
 #   基準温度を18℃に固定する heating_boiler_weather.yaml の計算と違い、
 #   室温が変わった日でも建物の性能を比べられる。
 # =============================================================
 
 input_number:
-  # 室内で出る熱（人・家電・調理など）の1日平均
+  # ホットカーペット以外で室内で出る熱（人・家電・調理・照明など）の1日平均
+  # ホットカーペットの電力は実測値を自動で加えるので、ここには含めない
   internal_heat_gain:
-    name: 室内で出る熱（平均）
+    name: その他の室内で出る熱（平均）
     min: 0
     max: 2000
     step: 50
@@ -67,9 +70,10 @@ template:
           {% set l = states('sensor.heating_boiler_kerosene_daily') | float(0) %}
           {% set eff = states('input_number.boiler_efficiency') | float(0.86) %}
           {% set gain = states('input_number.internal_heat_gain') | float(500) %}
+          {% set carpet = states('sensor.heating_hotcarpet_energy_daily') | float(0) %}
           {% set kh = states('sensor.heating_indoor_degree_hours_daily') | float(0) %}
           {% set h = (now() - today_at()).total_seconds() / 3600 %}
-          {% set heat_wh = l * 10.2 * eff * 1000 + gain * h %}
+          {% set heat_wh = l * 10.2 * eff * 1000 + carpet * 1000 + gain * h %}
           {{ (heat_wh / kh) | round(0) if kh > 0 else none }}
 
       # Q値相当（W/㎡K）= 熱損失係数 ÷ 暖房している床面積
@@ -82,10 +86,11 @@ template:
           {% set l = states('sensor.heating_boiler_kerosene_daily') | float(0) %}
           {% set eff = states('input_number.boiler_efficiency') | float(0.86) %}
           {% set gain = states('input_number.internal_heat_gain') | float(500) %}
+          {% set carpet = states('sensor.heating_hotcarpet_energy_daily') | float(0) %}
           {% set kh = states('sensor.heating_indoor_degree_hours_daily') | float(0) %}
           {% set area = states('input_number.heated_floor_area') | float(150) %}
           {% set h = (now() - today_at()).total_seconds() / 3600 %}
-          {% set heat_wh = l * 10.2 * eff * 1000 + gain * h %}
+          {% set heat_wh = l * 10.2 * eff * 1000 + carpet * 1000 + gain * h %}
           {{ (heat_wh / kh / area) | round(2) if kh > 0 and area > 0 else none }}
 
       # その日の平均の内外温度差（K）
@@ -98,6 +103,18 @@ template:
           {% set kh = states('sensor.heating_indoor_degree_hours_daily') | float(0) %}
           {% set h = (now() - today_at()).total_seconds() / 3600 %}
           {{ (kh / h) | round(1) if h > 0 else none }}
+
+      # その日の室内で出た熱の平均（W）= ホットカーペット + その他
+      - name: Internal heat gain daily mean
+        unique_id: internal_heat_gain_daily_mean
+        unit_of_measurement: "W"
+        state_class: measurement
+        icon: mdi:home-lightning-bolt
+        state: >
+          {% set gain = states('input_number.internal_heat_gain') | float(500) %}
+          {% set carpet = states('sensor.heating_hotcarpet_energy_daily') | float(0) %}
+          {% set h = (now() - today_at()).total_seconds() / 3600 %}
+          {{ (gain + carpet * 1000 / h) | round(0) if h > 0 else none }}
 
       # その日にボイラーから家に届いた熱（kWh）
       - name: Heating delivered heat daily
@@ -123,7 +140,24 @@ sensor:
     max_sub_interval:
       minutes: 10
 
+  # ホットカーペットの電力量累計（kWh）
+  - platform: integration
+    name: Heating hotcarpet energy total
+    unique_id: heating_hotcarpet_energy_total
+    source: sensor.ikea_grillplats_living_hotcarpet
+    unit_prefix: k
+    unit_time: h
+    method: left
+    round: 3
+    max_sub_interval:
+      minutes: 5
+
 utility_meter:
+  heating_hotcarpet_energy_daily:
+    name: Heating hotcarpet energy daily
+    unique_id: heating_hotcarpet_energy_daily
+    source: sensor.heating_hotcarpet_energy_total
+    cycle: daily
   heating_indoor_degree_hours_daily:
     name: Heating indoor degree hours daily
     unique_id: heating_indoor_degree_hours_daily

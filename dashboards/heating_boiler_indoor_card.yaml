@@ -29,7 +29,11 @@ cards:
         name: 内外温度差
       - entity: sensor.heating_indoor_degree_hours_daily
         name: 今日の内外温度差の積算
+      - entity: sensor.ikea_grillplats_living_hotcarpet
+        name: ホットカーペット
+      - entity: sensor.heating_hotcarpet_energy_daily
+        name: 今日のホットカーペット電力量
       - entity: input_number.internal_heat_gain
-        name: 室内で出る熱
+        name: その他の室内で出る熱
       - entity: input_number.heated_floor_area
         name: 暖房している床面積

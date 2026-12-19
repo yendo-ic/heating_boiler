@@ -126,9 +126,10 @@
 
 - 室温センサー: `sensor.switchbot_temperature_dining`
 - 外気温センサー: `sensor.outdoor_temperature_jma_sapporo`
+- ホットカーペットの消費電力センサー: `sensor.ikea_grillplats_living_hotcarpet`（W）
 - `heating_boiler.yaml` と `heating_boiler_weather.yaml` を導入済みであること（灯油量とボイラー効率を使うため）
 - 導入後、次の2つを入力します。
-  - `input_number.internal_heat_gain`（室内で出る熱）: **500**（W、人・家電・調理などの1日平均の目安）
+  - `input_number.internal_heat_gain`（その他の室内で出る熱）: **500**（W、人・家電・調理・照明などの1日平均の目安。ホットカーペットは実測値を自動で加えるので含めない）
   - `input_number.heated_floor_area`（暖房している床面積）: **150**（m²）
 
 ### 作成されるエンティティ
@@ -141,16 +142,20 @@
 | `sensor.building_q_value` | Q値相当 W/m²K（毎日23:59:30に確定） |
 | `sensor.indoor_outdoor_delta_daily_mean` | その日の平均の内外温度差 K（毎日23:59:30に確定） |
 | `sensor.heating_delivered_heat_daily` | その日にボイラーから届いた熱 kWh（毎日23:59:30に確定） |
+| `sensor.heating_hotcarpet_energy_total` / `_daily` | ホットカーペットの電力量の累計・日別 kWh |
+| `sensor.internal_heat_gain_daily_mean` | その日の室内で出た熱の平均 W（ホットカーペット＋その他、毎日23:59:30に確定） |
 
 ### 計算式
 
 ```
-熱損失係数(W/K) = （灯油量(L) × 10.2kWh/L × ボイラー効率 × 1000 + 室内で出る熱(W) × 時間(h)）÷ 内外温度差の積算(K·h)
+熱損失係数(W/K) = （灯油量(L) × 10.2kWh/L × ボイラー効率 × 1000
+                   + ホットカーペットの電力量(kWh) × 1000
+                   + その他の室内で出る熱(W) × 時間(h)）÷ 内外温度差の積算(K·h)
 Q値相当(W/m²K) = 熱損失係数 ÷ 暖房している床面積
 ```
 
 ### 注意点
 
 - 室温センサーが1か所（ダイニング）なので、家全体の平均室温とは少し違います。ほかの部屋の室温が低ければ、熱損失係数は実際より小さめに出ます。
-- 室内で出る熱は目安の値です。この値を変えると熱損失係数も変わるので、日ごとの比較では同じ値のまま使ってください。
+- その他の室内で出る熱は目安の値です。この値を変えると熱損失係数も変わるので、日ごとの比較では同じ値のまま使ってください。
 - 室温センサーや外気温が利用不可になった時間は積算されません。その日の値は実際より大きめに出ることがあります。
